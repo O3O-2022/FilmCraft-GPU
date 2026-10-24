@@ -179,3 +179,8 @@ RAM 32 GB, Windows 11 Home 26200, 전원 연결, FilmCraft 0.12.0. 설정마다 
 - `filmcraft-cli` 는 진행률을 내보내지 않아서, 진행 표시는 경과 시간·출력 크기·CPU·GPU 입니다.
 - GPU 가 둘인 노트북에서 FilmCraft 는 NVIDIA 어댑터 하나만 썼습니다 (Windows GPU Engine 카운터: 3d + videoencode 가 같은 어댑터).
   Windows 그래픽 설정에서 `filmcraft.exe`/`filmcraft-cli.exe` 를 "고성능" 으로 두면 확실합니다 (이 도구는 시스템 설정을 바꾸지 않음).
+
+## 관련 저장소
+
+- 이 저장소: **FilmCraft 자체**의 렌더링/내보내기 GPU 최적화 (`filmcraft-gpu`)
+- 지도 영상(MAPPED 스타일) 제작은 별도 저장소 **mapping-video** 가 맡는다. 자체 WebGL2 엔진으로 렌더하고, 원하면 FilmCraft 프로젝트로 넘긴다.
