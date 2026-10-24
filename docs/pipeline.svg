@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c9372c"/>
+    </marker>
+  </defs>
+
+  <!-- 단색 배경: GitHub 라이트/다크 모두에서 읽힘 -->
+  <rect x="0" y="0" width="960" height="560" rx="14" fill="#fcfcfb"/>
+  <text x="32" y="44" font-size="22" font-weight="700" fill="#0b0b0b">filmcraft-gpu 파이프라인</text>
+  <text x="32" y="68" font-size="13" fill="#52514e">fcgpu.py 가 filmcraft-cli(헤드리스)를 GPU 최적 설정으로 구동하고, 측정하고, 검증한다</text>
+
+  <!-- 왼쪽: 명령 -->
+  <g font-size="14">
+    <rect x="32" y="96" width="170" height="40" rx="8" fill="#eaf2fc" stroke="#2a78d6"/>
+    <text x="117" y="121" text-anchor="middle" fill="#0b0b0b"><tspan font-weight="700">doctor</tspan> 점검</text>
+    <rect x="32" y="146" width="170" height="40" rx="8" fill="#eaf2fc" stroke="#2a78d6"/>
+    <text x="117" y="171" text-anchor="middle" fill="#0b0b0b"><tspan font-weight="700">tune</tspan> 권장 설정</text>
+    <rect x="32" y="196" width="170" height="40" rx="8" fill="#2a78d6" stroke="#2a78d6"/>
+    <text x="117" y="221" text-anchor="middle" fill="#ffffff"><tspan font-weight="700">export</tspan> 내보내기</text>
+    <rect x="32" y="246" width="170" height="40" rx="8" fill="#eaf2fc" stroke="#2a78d6"/>
+    <text x="117" y="271" text-anchor="middle" fill="#0b0b0b"><tspan font-weight="700">bench</tspan> 설정 비교</text>
+  </g>
+
+  <!-- tune -> preferences.json -->
+  <path d="M202,166 C240,166 236,330 270,330" fill="none" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="272" y="306" width="196" height="64" rx="8" fill="#ffffff" stroke="#b9b8b2" stroke-dasharray="4 3"/>
+  <text x="370" y="330" text-anchor="middle" font-size="13" fill="#0b0b0b">GUI preferences.json</text>
+  <text x="370" y="350" text-anchor="middle" font-size="11" fill="#52514e">dry-run → --apply (백업) → restore</text>
+
+  <!-- 중앙: filmcraft-cli 파이프라인 -->
+  <rect x="256" y="92" width="672" height="186" rx="12" fill="#f3f2ef" stroke="#d6d5cf"/>
+  <text x="276" y="116" font-size="13" font-weight="700" fill="#0b0b0b">filmcraft-cli --data-dir (임시, 격리) run -</text>
+  <text x="276" y="135" font-size="11" fill="#52514e">prefs.set(HW 디코딩·캐시) → projectSettings.general{renderer:gpu} → file.exportMedia{wait} → perf.stats</text>
+
+  <g font-size="13" text-anchor="middle">
+    <rect x="276" y="152" width="140" height="70" rx="8" fill="#ffffff" stroke="#1baf7a" stroke-width="2"/>
+    <text x="346" y="178" font-weight="700" fill="#0b0b0b">디코딩</text>
+    <text x="346" y="197" font-size="11" fill="#52514e">Media Foundation</text>
+    <text x="346" y="212" font-size="11" fill="#52514e">HW 디코더 (D3D11)</text>
+
+    <rect x="440" y="152" width="140" height="70" rx="8" fill="#ffffff" stroke="#1baf7a" stroke-width="2"/>
+    <text x="510" y="178" font-weight="700" fill="#0b0b0b">렌더/합성</text>
+    <text x="510" y="197" font-size="11" fill="#52514e">wgpu GPU 렌더러</text>
+    <text x="510" y="212" font-size="11" fill="#52514e">gpuRendering=auto</text>
+
+    <rect x="604" y="152" width="140" height="70" rx="8" fill="#ffffff" stroke="#1baf7a" stroke-width="2"/>
+    <text x="674" y="178" font-weight="700" fill="#0b0b0b">인코딩</text>
+    <text x="674" y="197" font-size="11" fill="#52514e">NVENC H.264 / HEVC</text>
+    <text x="674" y="212" font-size="11" fill="#52514e">VBR, 해상도별 비트레이트</text>
+
+    <rect x="768" y="152" width="140" height="70" rx="8" fill="#ffffff" stroke="#b9b8b2"/>
+    <text x="838" y="178" font-weight="700" fill="#0b0b0b">MP4 먹싱</text>
+    <text x="838" y="197" font-size="11" fill="#52514e">+ AAC 오디오</text>
+    <text x="838" y="212" font-size="11" fill="#52514e">out.mp4</text>
+  </g>
+  <line x1="416" y1="187" x2="438" y2="187" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="580" y1="187" x2="602" y2="187" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="744" y1="187" x2="766" y2="187" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="592" y="256" font-size="11" text-anchor="middle" fill="#1b8a60">초록 테두리 = RTX GPU 에서 실행 (Windows GPU Engine 카운터로 확인: 3d · videoencode)</text>
+
+  <!-- export -> pipeline -->
+  <line x1="202" y1="216" x2="254" y2="200" stroke="#2a78d6" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 감시/측정 -->
+  <rect x="496" y="306" width="240" height="64" rx="8" fill="#ffffff" stroke="#6250d6"/>
+  <text x="616" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#0b0b0b">감시 + 측정 (0.5초마다)</text>
+  <text x="616" y="350" text-anchor="middle" font-size="11" fill="#52514e">psutil CPU · nvidia-smi · GPU Engine · 타임아웃/멈춤</text>
+  <line x1="616" y1="304" x2="616" y2="280" stroke="#6250d6" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+
+  <!-- 검증 -->
+  <rect x="768" y="306" width="160" height="64" rx="8" fill="#ffffff" stroke="#b9b8b2"/>
+  <text x="848" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#0b0b0b">probe 검증</text>
+  <text x="848" y="350" text-anchor="middle" font-size="11" fill="#52514e">길이 · 해상도 = export.resolve</text>
+  <line x1="838" y1="222" x2="846" y2="304" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- 실패 -> 안전 모드 -->
+  <path d="M848,370 C848,420 620,430 520,430" fill="none" stroke="#c9372c" stroke-width="1.5" marker-end="url(#arrRed)"/>
+  <rect x="272" y="404" width="246" height="56" rx="8" fill="#fdf0ef" stroke="#c9372c"/>
+  <text x="395" y="427" text-anchor="middle" font-size="13" font-weight="700" fill="#0b0b0b">실패 시 1회 재시도: 안전 모드</text>
+  <text x="395" y="446" text-anchor="middle" font-size="11" fill="#52514e">renderer=software · HW 인코딩/디코딩 off</text>
+  <text x="684" y="446" text-anchor="middle" font-size="11" fill="#c9372c">오류 · 시간 초과 · 길이/해상도 불일치</text>
+
+  <line x1="482" y1="402" x2="482" y2="280" stroke="#c9372c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrRed)"/>
+  <!-- bench 결과 -->
+  <path d="M117,286 L117,500 L270,500" fill="none" stroke="#52514e" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="272" y="478" width="656" height="48" rx="8" fill="#eaf2fc" stroke="#2a78d6"/>
+  <text x="290" y="507" font-size="13" fill="#0b0b0b"><tspan font-weight="700">bench</tspan>: 설정 5종(cpu … gpu-hevc)을 같은 시퀀스로 → bench.json · bench.png · GIF</text>
+</svg>

@@ -1,0 +1,14 @@
+cache/
+out/
+__pycache__/
+*.pyc
+# bench 결과물 (docs/ 의 그림은 커밋)
+bench*.json
+bench*.png
+bench*.gif
+*.mp4
+*.mov
+!docs/*.png
+!docs/*.gif
+!docs/*.svg
+!docs/*.json
