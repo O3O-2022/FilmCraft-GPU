@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Segoe UI',sans-serif" role="img" aria-label="FilmCraft-GPU: 4K HEVC 20초 클립 내보내기, CPU 전용 52.5초, GPU와 하드웨어 HEVC 19.7초 (2.7배 빠름)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" font-family="'Pretendard','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Segoe UI',sans-serif" role="img" aria-label="FilmCraft-GPU: 4K HEVC 20초 클립 내보내기, CLI 기본 CPU 경로 52.5초, GPU와 하드웨어 HEVC 19.7초 (2.7배 빠름)">
   <!-- 8초 반복. 두 막대는 같은 시간 축(가득 = 52.5초)에서 같은 속도로 자라고, 실제 측정 시간에서 멈춘다 (1/10 속도).
        애니메이션을 지원하지 않는 환경에서는 끝난 상태(시간 비율대로 그린 막대와 시간 표시)가 그대로 보인다. -->
   <rect width="960" height="240" rx="16" fill="#121618"/>
@@ -16,8 +16,8 @@
     <g>
       <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.9;0.97;1" dur="8s" repeatCount="indefinite"/>
 
-      <!-- CPU 전용: 52.5s -> 5.25s / 8s = 0.656 -->
-      <text x="0" y="36" font-size="13" fill="#9aa5a1">CPU 전용</text>
+      <!-- CLI 기본 (CPU 전용): 52.5s -> 5.25s / 8s = 0.656 -->
+      <text x="0" y="36" font-size="13" fill="#9aa5a1">CLI 기본 (CPU)</text>
       <rect x="0" y="46" width="300" height="14" rx="3" fill="#1c2224"/>
       <rect x="0" y="46" width="300" height="14" rx="3" fill="#3a4347">
         <animate attributeName="width" values="0;300;300" keyTimes="0;0.656;1" dur="8s" repeatCount="indefinite"/>

@@ -4,20 +4,26 @@
 
 # FilmCraft-GPU
 
-FilmCraft 영상 편집기의 내보내기를 GPU 렌더러와 하드웨어 인코딩으로 빠르게 돌리는 Python CLI입니다.
-FilmCraft 자체는 고치지 않고, 헤드리스 `filmcraft-cli`를 최적 설정으로 실행한 뒤 결과 파일을 검증하고 걸린 시간과 CPU·GPU 사용량을 기록합니다.
+FilmCraft의 헤드리스 `filmcraft-cli`로 내보낼 때 GPU 렌더러와 하드웨어 인코딩을 켜고, 결과 파일을 검증하고, 걸린 시간과 CPU·GPU 사용량을 기록하는 Python CLI입니다.
+
+GPU 가속은 FilmCraft에 원래 있는 기능입니다. 이 도구는 그 기능을 더 빠르게 만들지 않습니다. 대신 스크립트나 일괄 내보내기에서 GPU 설정을 빠짐없이 적용하고, 실패나 소프트웨어 인코딩으로 넘어간 경우를 잡아내고, 어떤 설정이 내 PC에서 가장 나은지 측정합니다.
 
 <sub>English summary is at the [bottom](#english).</sub>
 
 ## 특징
 
-- **빠른 내보내기**: `renderer=gpu`, `gpuRendering=auto`, `hardwareEncoding=auto`와 해상도별 VBR 비트레이트를 한 번에 적용합니다. FilmCraft CLI의 기본값은 `gpuRendering=off`입니다.
+- **GPU 설정 자동 적용**: `renderer=gpu`, `gpuRendering=auto`, `hardwareEncoding=auto`와 해상도별 VBR 비트레이트를 한 번에 넣습니다. `filmcraft-cli`는 기본값이 `gpuRendering=off`이고 GUI 환경설정(`preferences.json`)도 읽지 않아서, 그냥 실행하면 CPU로 내보냅니다.
 - **실패에 강함**: 시간 초과나 멈춤을 감지하면 CPU 안전 모드로 한 번 더 시도하고, 끝나면 `probe`로 길이와 해상도를 확인합니다. 결과가 맞지 않으면 종료 코드 `3`을 돌려줍니다.
 - **측정**: 같은 시퀀스를 여러 설정으로 내보내 시간, 실시간 배수, CPU·GPU 사용률, 비트레이트, SSIM/PSNR을 표와 차트로 남깁니다.
 - **안전한 설정 변경**: `tune`은 기본이 미리보기입니다. `--apply`로 적용하면 먼저 백업하고, `restore`로 되돌릴 수 있습니다.
 - **설정 파일**: 비트레이트 표, 내보내기 프로필, 프록시 기준, 권장 환경설정을 `fcgpu.json`으로 바꿀 수 있습니다.
 
 ![파이프라인](docs/pipeline.svg)
+
+### 언제 쓰나
+
+- 쓸 만한 경우: `filmcraft-cli`로 내보내기를 자동화하거나 여러 프로젝트를 한꺼번에 내보낼 때, 무인 실행에서 실패를 잡아야 할 때, GPU·코덱·비트레이트 설정을 숫자로 비교하고 싶을 때.
+- 필요 없는 경우: FilmCraft GUI에서 가끔 직접 내보낸다면, 내보내기 설정에서 GPU 렌더링과 하드웨어 인코딩을 켜는 것으로 충분합니다.
 
 ## 요구 사항
 
@@ -180,9 +186,11 @@ GUI 환경설정 파일은 `FILMCRAFT_DATA_DIR` → 설정의 `data_dir` → (�
 
 ## 벤치마크
 
+비교 기준인 "CPU 전용"은 `filmcraft-cli`를 아무 설정 없이 실행했을 때(`gpuRendering=off`, 하드웨어 인코딩 꺼짐)에 가까운 경로입니다. FilmCraft GUI에서 GPU 렌더링과 하드웨어 인코딩을 켜고 내보내면 `gpu-hevc`와 비슷한 속도가 나올 것으로 보며(직접 비교하지는 않았습니다), 이 도구가 그보다 빠르게 만들지는 않습니다.
+
 노트북 한 대에서 설정마다 2회 실행한 평균입니다. 환경: AMD Ryzen AI 7 350 (8C/16T), NVIDIA GeForce RTX 5070 Ti Laptop GPU 12 GB, RAM 32 GB, Windows 11, 전원 연결, FilmCraft 0.12.0.
 
-| | CPU 전용 | `gpu-hevc` | 차이 |
+| | CPU 전용 (CLI 기본에 가까움) | `gpu-hevc` | 차이 |
 |---|---:|---:|---:|
 | 4K HEVC 20초 클립 | 52.5초 | **19.7초** | 2.7배 빠름 |
 | 4K, FilmCraft CPU 사용량 (코어·초) | 507.7 | **123.8** | 76% 감소 |
@@ -249,7 +257,7 @@ git clone https://github.com/O3O-2022/FilmCraft-GPU.git ~/.claude/skills/filmcra
 
 ## English
 
-**FilmCraft-GPU** is a Python CLI that drives FilmCraft's headless `filmcraft-cli` with the GPU renderer and hardware encoding enabled, verifies the output with `probe`, and measures time, CPU and GPU usage.
+**FilmCraft-GPU** is a Python CLI that drives FilmCraft's headless `filmcraft-cli` with the GPU renderer and hardware encoding enabled, verifies the output with `probe`, and measures time, CPU and GPU usage. GPU acceleration is FilmCraft's own feature; this tool does not make it faster. It makes sure scripted and batch exports actually use it (the CLI defaults to `gpuRendering=off` and ignores the GUI preferences), catches failures and silent software fallbacks, and benchmarks settings.
 
 ```bash
 pip install -r requirements.txt
@@ -261,7 +269,7 @@ python scripts/fcgpu.py bench --project edit.fcproj --repeat 2 --ssim
 - Falls back to a CPU-only export once on timeout or stall; exits with code `3` if the result does not match the expected length and resolution.
 - `tune` previews recommended GUI preferences and only writes them with `--apply`, after taking a backup (`restore` undoes it).
 - Bitrate tables, export profiles, proxy rules and preference overrides live in an optional `fcgpu.json` (see `fcgpu.example.json`).
-- Measured on an RTX 5070 Ti Laptop GPU (NVENC): a 20 s 4K HEVC clip exported in 19.7 s instead of 52.5 s on the CPU path.
+- Measured on an RTX 5070 Ti Laptop GPU (NVENC): a 20 s 4K HEVC clip exported in 19.7 s, versus 52.5 s on the CPU-only path that the CLI uses by default. A GUI export with GPU settings turned on should be in the same range as the GPU result (not measured).
 
 ## 라이선스
 
