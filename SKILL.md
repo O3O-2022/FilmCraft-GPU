@@ -18,7 +18,8 @@ FilmCraft 는 소스가 없으니 `filmcraft-cli` 를 최적 설정으로 구동
 
 ## 준비
 
-- FilmCraft 설치 (`filmcraft-cli`). 다른 위치면 환경변수 `FILMCRAFT_CLI`.
+- FilmCraft 설치 (`filmcraft-cli`). 다른 위치면 `--cli 경로` 또는 환경변수 `FILMCRAFT_CLI`.
+- 비트레이트 표·프로필·프록시 기준·권장 환경설정은 선택 설정 파일 `fcgpu.json` 으로 바꿀 수 있음 (`fcgpu.example.json`, `--config`).
 - NVIDIA 면 `nvidia-smi` 가 있으면 GPU 사용률도 기록. Windows 는 GPU Engine 성능 카운터로 FilmCraft 프로세스만의 3D/인코더 사용률도 기록.
 
 ## 작업 순서

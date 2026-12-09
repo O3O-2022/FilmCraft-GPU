@@ -12,3 +12,6 @@ bench*.gif
 !docs/*.gif
 !docs/*.svg
 !docs/*.json
+
+# 개인 설정 (예시는 fcgpu.example.json)
+fcgpu.json

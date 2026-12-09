@@ -6,7 +6,9 @@
   python fcgpu.py export  out.mp4 (--project p.fcproj | --demo) [--format hevc] [--proxies]
   python fcgpu.py bench   (--project p.fcproj | --demo | --media clip.mp4) [--configs ...]
 
-FilmCraft 위치: 환경변수 FILMCRAFT_CLI, 없으면 기본 설치 경로 / PATH 에서 찾아요.
+FilmCraft 위치: --cli > 환경변수 FILMCRAFT_CLI > 설정 파일 "cli" > 기본 설치 경로 / PATH.
+설정 파일 (선택): --config > FCGPU_CONFIG > ./fcgpu.json > 사용자 설정 폴더/fcgpu/config.json
+                 (형식은 fcgpu.example.json 참고)
 """
 import argparse
 import datetime
@@ -47,11 +49,71 @@ LABELS = {
 BITRATES = [(720, 8000, 5000), (1080, 16000, 10000), (1440, 24000, 15000),
             (2160, 45000, 28000), (4320, 120000, 75000)]
 
+# 설정 파일로 바꿀 수 있는 값의 기본값. 키 설명은 fcgpu.example.json.
+CONFIG = {
+    "cli": None,                      # filmcraft-cli 경로
+    "data_dir": None,                 # GUI 데이터 폴더 (tune/restore/doctor)
+    "high_fps_multiplier": 1.5,       # 30fps 초과일 때 비트레이트 배수
+    "max_bitrate_ratio": 1.5,         # VBR 최대 비트레이트 = 목표 x 이 값
+    "proxy": {"preset": "prores_proxy_half", "min_height": 2160, "min_decode_ratio": 2.0},
+    "prefs": {},                      # tune 권장값 덮어쓰기 {"memory.frameCacheMb": 8192, ...}
+    "gui_process_names": ["filmcraft.exe", "filmcraft"],
+    "bench": {"configs": "cpu,gpu-render,hw-encode,gpu-h264,gpu-hevc", "out": "out/bench"},
+}
+CONFIG_PATH = None
+
+
+def config_candidates(explicit=None):
+    if explicit:
+        return [Path(explicit)]
+    env = os.environ.get("FCGPU_CONFIG")
+    if env:
+        return [Path(env)]
+    if platform.system() == "Windows":
+        user = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    else:
+        user = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    return [Path.cwd() / "fcgpu.json", user / "fcgpu" / "config.json"]
+
+
+def load_config(explicit=None):
+    """설정 파일을 찾아 CONFIG / BITRATES / PROFILES / LABELS 에 반영. 없으면 기본값 그대로."""
+    global CONFIG_PATH, BITRATES
+    for path in config_candidates(explicit):
+        if not path.exists():
+            if explicit or os.environ.get("FCGPU_CONFIG"):
+                raise SystemExit(f"[오류] 설정 파일이 없어요: {path}")
+            continue
+        try:
+            data = json.loads(path.read_text("utf-8"))
+        except ValueError as e:
+            raise SystemExit(f"[오류] 설정 파일 JSON 오류 ({path}): {e}")
+        for k, v in data.items():
+            if k.startswith("_"):
+                continue                                   # "_comment" 같은 메모용 키
+            if k == "bitrates":
+                BITRATES = sorted(tuple(x) for x in v)
+            elif k == "profiles":
+                for name, prof in v.items():
+                    base = dict(PROFILES.get(name, PROFILES["gpu-h264"]))
+                    base.update({x: y for x, y in prof.items() if x != "label"})
+                    PROFILES[name] = base
+                    LABELS[name] = prof.get("label", LABELS.get(name, name))
+            elif isinstance(CONFIG.get(k), dict):
+                CONFIG[k] = dict(CONFIG[k], **v)
+            elif k in CONFIG:
+                CONFIG[k] = v
+            else:
+                print(f"[알림] 설정 파일의 모르는 키 무시: {k}")
+        CONFIG_PATH = path
+        return path
+    return None
+
 
 # ---------------------------------------------------------------- 공통
 
 def find_cli():
-    env = os.environ.get("FILMCRAFT_CLI")
+    env = os.environ.get("FILMCRAFT_CLI") or CONFIG.get("cli")
     if env:
         return env
     for p in DEFAULT_CLI.get(platform.system(), []):
@@ -342,7 +404,7 @@ def pick_bitrate(height, fps, fmt):
             break
     kbps = hevc if fmt == "hevc" else h264
     if fps and fps > 31:
-        kbps = int(kbps * 1.5)
+        kbps = int(kbps * CONFIG["high_fps_multiplier"])
     return kbps
 
 
@@ -496,12 +558,13 @@ def apply_rate(p, args, height, fps, fmt):
     elif args.bitrate or not args.preset:
         kbps = args.bitrate or pick_bitrate(height, fps, fmt)
         p.update({"bitrateMode": "vbr1Pass", "bitrateKbps": kbps})
-        p.setdefault("settings", {})["maxBitrateKbps"] = int(kbps * 1.5)
+        p.setdefault("settings", {})["maxBitrateKbps"] = int(kbps * CONFIG["max_bitrate_ratio"])
     return p
 
 
 def heavy_items(src):
-    """프록시가 도움이 되는 무거운 미디어 (4K 이상, 또는 디코딩이 실시간 2배보다 느린 것)."""
+    """프록시가 도움이 되는 무거운 미디어 (기본: 4K 이상 / HEVC / 디코딩이 실시간 2배보다 느린 것)."""
+    min_h, ratio = CONFIG["proxy"]["min_height"], CONFIG["proxy"]["min_decode_ratio"]
     status = cli_json(*src.args(), "exec", "media.status")
     heavy = []
     for m in status:
@@ -515,7 +578,7 @@ def heavy_items(src):
             continue
         fr = v.get("frame_rate") or {}
         fps = fr.get("num", 30) / max(1, fr.get("den", 1))
-        if v.get("height", 0) >= 2160 or "HEVC" in (v.get("codec") or "") or bench_decode_fps(m["path"]) < fps * 2:
+        if v.get("height", 0) >= min_h or "HEVC" in (v.get("codec") or "") or bench_decode_fps(m["path"]) < fps * ratio:
             heavy.append(m["item"])
     return heavy
 
@@ -559,7 +622,7 @@ def cmd_export(args):
         profile = safe
 
     if args.proxies:
-        make_proxies(src, args.proxy_preset)
+        make_proxies(src, args.proxy_preset or CONFIG["proxy"]["preset"])
 
     base = base_params(args)
     if not args.preset:
@@ -607,11 +670,11 @@ def cmd_export(args):
 
 def cmd_bench(args):
     src = Source(args.project, args.demo, args.media, data_dir=args.data_dir)
-    names = [c.strip() for c in args.configs.split(",") if c.strip()]
+    names = [c.strip() for c in (args.configs or CONFIG["bench"]["configs"]).split(",") if c.strip()]
     unknown = [n for n in names if n not in PROFILES]
     if unknown:
         raise SystemExit(f"[오류] 모르는 설정: {unknown} (가능: {', '.join(PROFILES)})")
-    out_dir = Path(args.out).resolve()
+    out_dir = Path(args.out or CONFIG["bench"]["out"]).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     base = base_params(args)
     resolved = src.resolve(dict(base, format="h264", path=str(out_dir / "x.mp4")))
@@ -1024,8 +1087,7 @@ def cmd_doctor(args):
 
 def recommendations(gpus, formats, stats, schema, saved, probe, bench, bat):
     recs = []
-    nvidia = any("NVIDIA" in g["name"] for g in gpus)
-    if len(gpus) > 1:
+    if len(gpus) > 1 and platform.system() == "Windows":
         recs.append("GPU 가 여러 개예요: Windows 설정 > 디스플레이 > 그래픽에서 filmcraft.exe / filmcraft-cli.exe 를 "
                     "'고성능'으로 지정하면 외장 GPU 를 확실히 써요 (이 도구는 시스템 설정을 바꾸지 않아요).")
     if probe:
@@ -1037,8 +1099,8 @@ def recommendations(gpus, formats, stats, schema, saved, probe, bench, bat):
             recs.append("HW 인코딩이 동작하지 않았어요: GPU 드라이버를 업데이트하거나 `export --no-gpu` 를 쓰세요.")
     recs.append("CRF 는 HW 인코더가 거절해 소프트웨어로 떨어져요. 빠른 내보내기는 VBR 비트레이트로 "
                 "(1080p H.264 16 Mbps / HEVC 10 Mbps, 4K 45 / 28 Mbps).")
-    if formats.get("hevc", {}).get("available") and nvidia:
-        recs.append("HEVC 는 같은 화질에 더 작은 파일: `export --format hevc` (NVENC HEVC).")
+    if formats.get("hevc", {}).get("available") and (not probe or (probe.get("hw_encode") or {}).get("sessions")):
+        recs.append("HEVC 는 같은 화질에 더 작은 파일: `export --format hevc` (HW HEVC 인코더).")
     if not formats.get("av1", {}).get("available"):
         recs.append("이 FilmCraft 빌드는 AV1 내보내기를 지원하지 않아요.")
     fc = saved.get("memory.frameCacheMb", schema.get("memory.frameCacheMb", {}).get("value"))
@@ -1070,7 +1132,9 @@ def default_data_dir():
     env = os.environ.get("FILMCRAFT_DATA_DIR")
     if env:
         return Path(env)
-    exe = find_cli()
+    if CONFIG.get("data_dir"):
+        return Path(os.path.expandvars(os.path.expanduser(CONFIG["data_dir"])))
+    exe = CLI or find_cli()
     if exe and (Path(exe).parent / "portable.txt").exists():
         return Path(exe).parent / "data"
     system = platform.system()
@@ -1116,7 +1180,7 @@ def recommended_frame_cache():
 
 def recommended_prefs():
     ram = ram_gb()
-    return {
+    rec = {
         "playback.hardwareDecoding": "auto",
         "media.hardwareDecoding": True,
         "media.proresHardwareEncoding": True,
@@ -1125,12 +1189,15 @@ def recommended_prefs():
         "memory.frameCacheMb": recommended_frame_cache(),
         "memory.ramReservedGb": max(4, min(16, round(ram * 0.2))),
     }
+    rec.update(CONFIG["prefs"])          # 설정 파일의 "prefs" 가 우선
+    return rec
 
 
 def gui_running():
     try:
         import psutil
-        return any((p.info["name"] or "").lower() in ("filmcraft.exe", "filmcraft")
+        names = {n.lower() for n in CONFIG["gui_process_names"]}
+        return any((p.info["name"] or "").lower() in names
                    for p in psutil.process_iter(["name"]))
     except ImportError:
         return False
@@ -1224,8 +1291,11 @@ def cmd_restore(args):
 # ---------------------------------------------------------------- main
 
 def main():
+    global CLI
     utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", help="설정 파일 (JSON). 기본: FCGPU_CONFIG, ./fcgpu.json, 사용자 설정 폴더")
+    ap.add_argument("--cli", help="filmcraft-cli 경로 (FILMCRAFT_CLI 보다 우선)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("doctor", help="GPU/드라이버/설정 점검 + 권장 사항")
@@ -1278,23 +1348,26 @@ def main():
     e.add_argument("--no-gpu", action="store_true", help="처음부터 CPU 안전 모드")
     e.add_argument("--no-retry", action="store_true", help="실패해도 재시도 안 함")
     e.add_argument("--proxies", action="store_true", help="무거운 미디어에 프록시 먼저 만들기 (--project)")
-    e.add_argument("--proxy-preset", default="prores_proxy_half",
-                   choices=["prores_proxy_quarter", "prores_proxy_half", "prores_lt_half", "h264_quarter", "h264_half"])
+    e.add_argument("--proxy-preset", help="프록시 프리셋 (기본: 설정 파일 proxy.preset = prores_proxy_half. "
+                                          "예: prores_proxy_quarter, prores_lt_half, h264_quarter, h264_half)")
     e.add_argument("--json", help="결과(측정값)를 JSON 으로 저장")
 
     b = sub.add_parser("bench", help="여러 설정으로 같은 내보내기 -> bench.json + 차트")
     add_source(b, media=True)
     add_range(b)
-    b.add_argument("--configs", default="cpu,gpu-render,hw-encode,gpu-h264,gpu-hevc",
-                   help=f"쉼표 구분 ({', '.join(PROFILES)})")
+    b.add_argument("--configs", help="쉼표 구분 설정 이름 (기본: cpu,gpu-render,hw-encode,gpu-h264,gpu-hevc, "
+                                     "설정 파일의 profiles 로 추가 가능)")
     b.add_argument("--repeat", type=int, default=1)
-    b.add_argument("--out", default="out/bench", help="결과 폴더")
+    b.add_argument("--out", help="결과 폴더 (기본: out/bench)")
     b.add_argument("--keep", action="store_true", help="벤치 영상 파일 남기기")
     b.add_argument("--gif", action="store_true", help="CPU 사용률 타임라인 GIF 도 만들기")
     b.add_argument("--ssim", action="store_true", help="ProRes HQ 기준 영상 대비 SSIM/PSNR 화질 측정 (ffmpeg 필요)")
     b.add_argument("--quiet", action="store_true", help="진행 표시 끄기")
 
     args = ap.parse_args()
+    load_config(args.config)
+    if args.cli:
+        CLI = args.cli
     fn = {"doctor": cmd_doctor, "tune": cmd_tune, "restore": cmd_restore,
           "export": cmd_export, "bench": cmd_bench}[args.cmd]
     try:
