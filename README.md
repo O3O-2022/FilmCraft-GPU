@@ -4,6 +4,8 @@
 
 # FilmCraft-GPU
 
+[![Discord](https://img.shields.io/badge/Discord-%EC%B0%B8%EC%97%AC%ED%95%98%EA%B8%B0-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/fQasmAYw9D)
+
 FilmCraft의 헤드리스 `filmcraft-cli`로 내보낼 때 GPU 렌더러와 하드웨어 인코딩을 켜고, 결과 파일을 검증하고, 걸린 시간과 CPU·GPU 사용량을 기록하는 Python CLI입니다.
 
 GPU 가속은 FilmCraft에 원래 있는 기능입니다. 이 도구는 그 기능을 더 빠르게 만들지 않습니다. 대신 스크립트나 일괄 내보내기에서 GPU 설정을 빠짐없이 적용하고, 실패나 소프트웨어 인코딩으로 넘어간 경우를 잡아내고, 어떤 설정이 내 PC에서 가장 나은지 측정합니다.
